@@ -66,25 +66,30 @@ sched) NB=$(itemid Notebook 01b_ingest_all); END=$(date -u -d "+5 hours 30 minut
   az rest -m post -u "$API/items/$NB/jobs/RunNotebook/schedules" $R -b @sched.json -o json --verbose 2>&1 | grep -E "Response status|ERROR|\"id\"" | head -5;;
 unsched) NB=$(itemid Notebook 01b_ingest_all); for id in $(az rest -m get -u "$API/items/$NB/jobs/RunNotebook/schedules" $R --query "value[].id" -o tsv); do az rest -m delete -u "$API/items/$NB/jobs/RunNotebook/schedules/$id" $R -o none && echo "deleted $id"; done;;
 nb6) python3 build.py nb6; NB=$(itemid Notebook 06_summary_all)
-  if [ -z "$NB" ]; then lro post "$API/notebooks" nb6body.json; sleep 5; NB=$(itemid Notebook 06_summary_all); fi
+  if [ -z "$NB" ]; then lro post "$API/notebooks" nb6body.json; sleep 5; NB=$(itemid Notebook 06_summary_all)
+  else python3 -c "import json;d=json.load(open('nb6body.json'));json.dump({'definition':d['definition']},open('nb6upd.json','w'))"; lro post "$API/notebooks/$NB/updateDefinition" nb6upd.json; fi
   az rest -m post -u "$API/items/$NB/jobs/instances?jobType=RunNotebook" $R -o none
   for i in $(seq 1 60); do S=$(az rest -m get -u "$API/items/$NB/jobs/instances" $R --query "sort_by(value,&startTimeUtc)[-1].status" -o tsv); case $S in Completed|Failed|Cancelled) break;; esac; sleep 15; done; echo "nb6=$S"
   az rest -m get -u "https://onelake.dfs.fabric.microsoft.com/<WORKSPACE_ID>/<LAKEHOUSE_ID>/Files/summary_all.json" --resource=https://storage.azure.com -o json > summary_all.json 2>/dev/null; ls -la summary_all.json; gzip -c summary_all.json | base64 -w0 > s.b64; wc -c s.b64;;
 nb7) python3 build.py nb7; NB=$(itemid Notebook 07_model_all)
-  if [ -z "$NB" ]; then lro post "$API/notebooks" nb7body.json; sleep 5; NB=$(itemid Notebook 07_model_all); fi
+  if [ -z "$NB" ]; then lro post "$API/notebooks" nb7body.json; sleep 5; NB=$(itemid Notebook 07_model_all)
+  else python3 -c "import json;d=json.load(open('nb7body.json'));json.dump({'definition':d['definition']},open('nb7upd.json','w'))"; lro post "$API/notebooks/$NB/updateDefinition" nb7upd.json; fi
   az rest -m post -u "$API/items/$NB/jobs/instances?jobType=RunNotebook" $R -o none
   for i in $(seq 1 60); do S=$(az rest -m get -u "$API/items/$NB/jobs/instances" $R --query "sort_by(value,&startTimeUtc)[-1].status" -o tsv); case $S in Completed|Failed|Cancelled) break;; esac; sleep 15; done; echo "nb7=$S";;
 refresh) SM=$(itemid SemanticModel sm_aozora); az rest -m post -u "$PBI/datasets/$SM/refreshes" $PR -b '{"type":"full"}' -o none; sleep 45; az rest -m get -u "$PBI/datasets/$SM/refreshes?\$top=1" $PR --query "value[0].status" -o tsv;;
 nb8) python3 build.py nb8; NB=$(itemid Notebook 08_era)
-  if [ -z "$NB" ]; then lro post "$API/notebooks" nb8body.json; sleep 5; NB=$(itemid Notebook 08_era); fi
+  if [ -z "$NB" ]; then lro post "$API/notebooks" nb8body.json; sleep 5; NB=$(itemid Notebook 08_era)
+  else python3 -c "import json;d=json.load(open('nb8body.json'));json.dump({'definition':d['definition']},open('nb8upd.json','w'))"; lro post "$API/notebooks/$NB/updateDefinition" nb8upd.json; fi
   az rest -m post -u "$API/items/$NB/jobs/instances?jobType=RunNotebook" $R -o none
   for i in $(seq 1 60); do S=$(az rest -m get -u "$API/items/$NB/jobs/instances" $R --query "sort_by(value,&startTimeUtc)[-1].status" -o tsv); case $S in Completed|Failed|Cancelled) break;; esac; sleep 15; done; echo "nb8=$S"
   az rest -m get -u "https://onelake.dfs.fabric.microsoft.com/<WORKSPACE_ID>/<LAKEHOUSE_ID>/Files/era_summary.json" --resource=https://storage.azure.com -o json > era_summary.json 2>/dev/null; ls -la era_summary.json;;
 get9) az rest -m get -u "https://onelake.dfs.fabric.microsoft.com/<WORKSPACE_ID>/<LAKEHOUSE_ID>/Files/extra_summary.json" --resource=https://storage.azure.com -o json > extra_summary.json 2>/dev/null; ls -la extra_summary.json; python3 an4.py > an4.txt; wc -l an4.txt;;
 nb9) python3 build.py nb9; NB=$(itemid Notebook 09_extra)
-  if [ -z "$NB" ]; then lro post "$API/notebooks" nb9body.json; sleep 5; NB=$(itemid Notebook 09_extra); fi
+  if [ -z "$NB" ]; then lro post "$API/notebooks" nb9body.json; sleep 5; NB=$(itemid Notebook 09_extra)
+  else python3 -c "import json;d=json.load(open('nb9body.json'));json.dump({'definition':d['definition']},open('nb9upd.json','w'))"; lro post "$API/notebooks/$NB/updateDefinition" nb9upd.json; fi
   az rest -m post -u "$API/items/$NB/jobs/instances?jobType=RunNotebook" $R -o none
   for i in $(seq 1 240); do S=$(az rest -m get -u "$API/items/$NB/jobs/instances" $R --query "sort_by(value,&startTimeUtc)[-1].status" -o tsv); case $S in Completed|Failed|Cancelled) break;; esac; sleep 15; done; echo "nb9=$S"
   az rest -m get -u "https://onelake.dfs.fabric.microsoft.com/<WORKSPACE_ID>/<LAKEHOUSE_ID>/Files/era_summary.json" --resource=https://storage.azure.com -o json > era_summary.json 2>/dev/null; ls -la era_summary.json;;
+get4) az rest -m get -u "https://onelake.dfs.fabric.microsoft.com/<WORKSPACE_ID>/<LAKEHOUSE_ID>/Files/method_summary.json" --resource=https://storage.azure.com -o json > method_summary.json 2>/dev/null; cat method_summary.json;;
 esac
 echo "DONE_$1"

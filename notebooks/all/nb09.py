@@ -159,17 +159,17 @@ import multiprocessing as mp
 import pandas as pd
 
 CACHE = "/lakehouse/default/Files/unidic"
-DICT_NAME = "novel"
-METHOD = "形態素解析（近代口語小説UniDic）"
+DICT_NAME = "cwj"
+METHOD = "形態素解析（現代書き言葉UniDic）"
 EMO = ["孤独", "寂しい", "悲しい", "苦しい", "憂い", "愁い", "涙", "泣く", "嘆く", "死ぬ", "死", "悲しみ",
        "寂しさ", "恋", "恋しい", "哀れ", "侘しい", "切ない", "悩む", "苦しみ"]   # 心情語（自作、語彙素）
 
 def dict_dir():
     d = f"/tmp/unidic-{DICT_NAME}"
     if not os.path.exists(f"{d}/sys.dic"):
-        z = f"{CACHE}/unidic-{DICT_NAME}-v202512.zip"
+        z = f"{CACHE}/unidic-{DICT_NAME}-202512.zip"
         if not os.path.exists(z):
-            urllib.request.urlretrieve(f"https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-{DICT_NAME}-v202512.zip", z)
+            urllib.request.urlretrieve(f"https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-{DICT_NAME}-202512.zip", z)
         zipfile.ZipFile(z).extractall(d)
     return d
 
