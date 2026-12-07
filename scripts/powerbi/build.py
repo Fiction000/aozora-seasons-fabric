@@ -30,7 +30,7 @@ SELECT * FROM VALUES ('詩', 1), ('短歌・和歌', 2), ('俳句', 3) AS t(form
     json.dump({"displayName": "03_model_prep", "definition": {"format": "ipynb", "parts": [{"path": "notebook-content.ipynb", "payload": b64(nb), "payloadType": "InlineBase64"}]}}, open("nb3body.json", "w"))
 
 if mode == "nb4":
-    code = r'''# 形態素解析（MeCab + 国語研 UniDic 2種）で季節語を数え直し、文字列一致と並べる表を作る
+    code = r'''# 形態素解析（MeCab + 国語研 現代書き言葉UniDic）で季節語を数え直し、文字列一致と並べる表を作る
 import subprocess, sys, os, zipfile, urllib.request, shutil
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "fugashi"], check=True)
 from fugashi import GenericTagger
@@ -38,11 +38,11 @@ import pandas as pd
 
 CACHE = "/lakehouse/default/Files/unidic"   # zip は Lakehouse に置いて使い回す
 os.makedirs(CACHE, exist_ok=True)
-DICTS = {"kindai-bungo": "形態素解析（近代文語UniDic）", "novel": "形態素解析（近代口語小説UniDic）"}
+DICTS = {"cwj": "形態素解析（現代書き言葉UniDic）"}   # 商用利用可（GPL/LGPL/修正BSD）
 def dict_dir(name):
-    z = f"{CACHE}/unidic-{name}-v202512.zip"
+    z = f"{CACHE}/unidic-{name}-202512.zip"
     if not os.path.exists(z):
-        urllib.request.urlretrieve(f"https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-{name}-v202512.zip", z)
+        urllib.request.urlretrieve(f"https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-{name}-202512.zip", z)
     d = f"/tmp/unidic-{name}"
     if not os.path.exists(f"{d}/sys.dic"):
         zipfile.ZipFile(z).extractall(d)   # 辞書はローカルディスクに展開してから読む
@@ -81,8 +81,12 @@ SELECT work_id, word, season, CAST(hits AS BIGINT) AS hits, '文字列一致' AS
 UNION ALL
 SELECT work_id, word, season, CAST(hits AS BIGINT) AS hits, method FROM silver_word_hits_morph""")
 spark.sql("""CREATE OR REPLACE TABLE m_method AS
-SELECT * FROM VALUES ('文字列一致', 1), ('形態素解析（近代文語UniDic）', 2), ('形態素解析（近代口語小説UniDic）', 3) AS t(method, method_order)""")
+SELECT * FROM VALUES ('文字列一致', 1), ('形態素解析（近代文語UniDic）', 2), ('形態素解析（近代口語小説UniDic）', 3), ('形態素解析（現代書き言葉UniDic）', 4) AS t(method, method_order)""")
 display(spark.sql("SELECT method, SUM(hits) AS hits FROM m_hits_methods GROUP BY method ORDER BY method"))
+import json
+rows = [r.asDict() for r in spark.sql("SELECT method, season, SUM(hits) AS hits FROM m_hits_methods GROUP BY method, season").collect()]
+with open("/lakehouse/default/Files/method_summary.json", "w") as f:
+    json.dump(rows, f, ensure_ascii=False)
 '''
     nb = {"nbformat": 4, "nbformat_minor": 5, "cells": [{"cell_type": "code", "metadata": {}, "source": [code], "outputs": [], "execution_count": None}],
           "metadata": {"language_info": {"name": "python"}, "kernel_info": {"name": "synapse_pyspark"},
@@ -230,7 +234,7 @@ def f_in(e, p, values):
 def with_filters(v, *fs):
     v["filterConfig"] = {"filters": list(fs)}; return v
 
-MORPHL = ["形態素解析（近代口語小説UniDic）"]
+MORPHL = ["形態素解析（現代書き言葉UniDic）"]
 AUTHORS = ["夏目漱石", "森鴎外", "芥川竜之介", "太宰治", "宮沢賢治", "北原白秋", "正岡子規", "島崎藤村", "永井荷風", "小川未明", "吉川英治", "泉鏡花"]
 if mode == "rpt":
     smid = sys.argv[2]
